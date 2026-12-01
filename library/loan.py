@@ -30,3 +30,12 @@ def return_book(loan):
     loan.return_date = date.today()
     loan.book.available = True
     return loan
+
+
+def overdue_loans(loans, today=None):
+    """Return loans that are not returned and past their due date."""
+    today = today or date.today()
+    return [
+        loan for loan in loans
+        if not loan.is_returned() and loan.due_date < today
+    ]
