@@ -1,4 +1,3 @@
-from library.book import Book
 from library.catalog import Catalog
 from library.loan import borrow_book, overdue_loans, return_book
 from library.search import search_books
@@ -14,7 +13,8 @@ def main():
     for book in catalog.list_books():
         print(" ", book)
 
-    print("\nSearch 'clean':", search_books(catalog.list_books(), "clean"))
+    results = search_books(catalog.list_books(), "clean")
+    print("\nSearch 'clean':", [str(book) for book in results])
 
     book = catalog.get_book(1)
     loan = borrow_book(book, member)
