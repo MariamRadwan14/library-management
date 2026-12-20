@@ -1,27 +1,43 @@
 from library.book import Book
 from library.member import Member
+from library.database import get_connection, init_db
 
 
 class Catalog:
-    """Keeps the books and members of the library."""
+    """Keeps the books and members of the library (stored in SQLite)."""
 
-    def __init__(self):
-        self.books = {}
-        self.members = {}
-        self._next_member_id = 1
+    def __init__(self, conn=None):
+        # No connection given -> a private in-memory database (used by tests)
+        self.conn = conn if conn is not None else get_connection(":memory:")
+        init_db(self.conn)
+
+    @staticmethod
+    def _to_book(row):
+        book = Book(row["id"], row["title"], row["author"])
+        book.available = bool(row["available"])
+        return book
 
     # Books (#2, #3)
     def add_book(self, book_id, title, author):
-        if book_id in self.books:
+        exists = self.conn.execute(
+            "SELECT 1 FROM books WHERE id = ?", (book_id,)
+        ).fetchone()
+        if exists:
             raise ValueError("Book id already exists")
-        book = Book(book_id, title, author)
-        self.books[book_id] = book
-        return book
+        self.conn.execute(
+            "INSERT INTO books (id, title, author, available) VALUES (?, ?, ?, 1)",
+            (book_id, title, author),
+        )
+        self.conn.commit()
+        return Book(book_id, title, author)
 
     def get_book(self, book_id):
-        if book_id not in self.books:
+        row = self.conn.execute(
+            "SELECT * FROM books WHERE id = ?", (book_id,)
+        ).fetchone()
+        if row is None:
             raise KeyError("Book not found")
-        return self.books[book_id]
+        return self._to_book(row)
 
     def edit_book(self, book_id, title=None, author=None):
         book = self.get_book(book_id)
@@ -29,21 +45,30 @@ class Catalog:
             book.title = title
         if author is not None:
             book.author = author
+        self.conn.execute(
+            "UPDATE books SET title = ?, author = ? WHERE id = ?",
+            (book.title, book.author, book_id),
+        )
+        self.conn.commit()
         return book
 
     def delete_book(self, book_id):
         self.get_book(book_id)
-        del self.books[book_id]
+        self.conn.execute("DELETE FROM books WHERE id = ?", (book_id,))
+        self.conn.commit()
 
     def list_books(self):
-        return list(self.books.values())
+        rows = self.conn.execute("SELECT * FROM books ORDER BY id").fetchall()
+        return [self._to_book(row) for row in rows]
 
     # Members (#5)
     def register_member(self, name):
-        member = Member(self._next_member_id, name)
-        self.members[self._next_member_id] = member
-        self._next_member_id += 1
-        return member
+        cursor = self.conn.execute(
+            "INSERT INTO members (name) VALUES (?)", (name,)
+        )
+        self.conn.commit()
+        return Member(cursor.lastrowid, name)
 
     def list_members(self):
-        return list(self.members.values())
+        rows = self.conn.execute("SELECT * FROM members ORDER BY id").fetchall()
+        return [Member(row["id"], row["name"]) for row in rows]
