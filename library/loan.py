@@ -12,8 +12,8 @@ class Loan:
         self.member = member
         self.borrow_date = date.today()
         self.due_date = self.borrow_date + timedelta(days=self.LOAN_DAYS)
-        self.return_date = None
-        self.loan_id = None  # set when the loan is saved in the database
+        self.return_date: date | None = None
+        self.loan_id: int | None = None  # set when the loan is saved in the database
 
     def is_returned(self):
         return self.return_date is not None
