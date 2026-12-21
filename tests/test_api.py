@@ -1,0 +1,102 @@
+from datetime import date, timedelta
+
+from fastapi.testclient import TestClient
+
+from library.api import create_app
+
+
+def make_client():
+    return TestClient(create_app(":memory:"))
+
+
+def add_sample(client):
+    client.post("/books", json={"id": 1, "title": "Clean Code", "author": "Robert Martin"})
+    client.post("/members", json={"name": "Mariam"})
+
+
+def test_add_and_list_books():
+    client = make_client()
+    response = client.post(
+        "/books", json={"id": 1, "title": "Clean Code", "author": "Robert Martin"}
+    )
+    assert response.status_code == 201
+    assert len(client.get("/books").json()) == 1
+
+
+def test_duplicate_book_returns_409():
+    client = make_client()
+    add_sample(client)
+    response = client.post("/books", json={"id": 1, "title": "X", "author": "Y"})
+    assert response.status_code == 409
+
+
+def test_edit_and_delete_book():
+    client = make_client()
+    add_sample(client)
+    edited = client.put("/books/1", json={"title": "Clean Code 2"})
+    assert edited.json()["title"] == "Clean Code 2"
+    assert client.delete("/books/1").status_code == 204
+    assert client.get("/books").json() == []
+
+
+def test_missing_book_returns_404():
+    client = make_client()
+    assert client.put("/books/99", json={"title": "X"}).status_code == 404
+    assert client.delete("/books/99").status_code == 404
+
+
+def test_register_member_and_empty_name_rejected():
+    client = make_client()
+    assert client.post("/members", json={"name": "Ali"}).status_code == 201
+    assert client.post("/members", json={"name": "  "}).status_code == 400
+    assert len(client.get("/members").json()) == 1
+
+
+def test_search_books_and_members():
+    client = make_client()
+    add_sample(client)
+    assert len(client.get("/search/books", params={"q": "clean"}).json()) == 1
+    assert client.get("/search/books", params={"q": "zzz"}).json() == []
+    assert len(client.get("/search/members", params={"q": "mar"}).json()) == 1
+
+
+def test_borrow_and_return_flow():
+    client = make_client()
+    add_sample(client)
+    loan = client.post("/loans", json={"book_id": 1, "member_id": 1})
+    assert loan.status_code == 201
+    assert loan.json()["due_date"] == (date.today() + timedelta(days=14)).isoformat()
+    assert client.get("/books").json()[0]["available"] is False
+
+    returned = client.post(f"/loans/{loan.json()['id']}/return")
+    assert returned.status_code == 200
+    assert returned.json()["return_date"] is not None
+    assert client.get("/books").json()[0]["available"] is True
+
+
+def test_cannot_borrow_taken_book():
+    client = make_client()
+    add_sample(client)
+    client.post("/loans", json={"book_id": 1, "member_id": 1})
+    response = client.post("/loans", json={"book_id": 1, "member_id": 1})
+    assert response.status_code == 409
+
+
+def test_loan_with_unknown_book_or_member_returns_404():
+    client = make_client()
+    add_sample(client)
+    assert client.post("/loans", json={"book_id": 9, "member_id": 1}).status_code == 404
+    assert client.post("/loans", json={"book_id": 1, "member_id": 9}).status_code == 404
+
+
+def test_return_unknown_loan_returns_404():
+    client = make_client()
+    assert client.post("/loans/99/return").status_code == 404
+
+
+def test_overdue_report():
+    client = make_client()
+    add_sample(client)
+    loan = client.post("/loans", json={"book_id": 1, "member_id": 1}).json()
+    assert client.get("/loans/overdue").json() == []
+    assert len(client.get("/loans").json()) == 1
