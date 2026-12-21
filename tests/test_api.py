@@ -100,3 +100,26 @@ def test_overdue_report():
     loan = client.post("/loans", json={"book_id": 1, "member_id": 1}).json()
     assert client.get("/loans/overdue").json() == []
     assert len(client.get("/loans").json()) == 1
+
+
+def test_health_check():
+    client = make_client()
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_home_page():
+    client = make_client()
+    assert client.get("/").json()["docs"] == "/docs"
+
+
+def test_demo_data_is_loaded_when_enabled(monkeypatch):
+    monkeypatch.setenv("SEED_DEMO_DATA", "1")
+    client = make_client()
+    assert len(client.get("/books").json()) == 3
+    assert len(client.get("/members").json()) == 2
+
+
+def test_demo_data_is_loaded_on_vercel(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    client = make_client()
+    assert len(client.get("/books").json()) == 3

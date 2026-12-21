@@ -55,6 +55,14 @@ def loan_to_dict(loan):
         "return_date": loan.return_date.isoformat() if loan.return_date else None,
     }
 
+def seed_demo_data(catalog):
+    """Fill an empty database so the live demo is never empty."""
+    catalog.add_book(1, "Clean Code", "Robert Martin")
+    catalog.add_book(2, "Software Engineering", "Ian Sommerville")
+    catalog.add_book(3, "Refactoring", "Martin Fowler")
+    catalog.register_member("Mariam")
+    catalog.register_member("Mohamed")
+
 
 def create_app(db_path=None):
     app = FastAPI(title="Library Management API")
@@ -65,16 +73,30 @@ def create_app(db_path=None):
         allow_headers=["*"],
     )
 
-    path = db_path or os.environ.get("LIBRARY_DB", "library.db")
+    on_vercel = bool(os.environ.get("VERCEL"))
+    default_db = "/tmp/library.db" if on_vercel else "library.db"
+    path = db_path or os.environ.get("LIBRARY_DB") or default_db
     # FastAPI handles requests in different threads, so the check is turned off
     conn = get_connection(path, check_same_thread=False)
     catalog = Catalog(conn)
+    if (os.environ.get("SEED_DEMO_DATA") == "1" or on_vercel) and not catalog.list_books():
+        seed_demo_data(catalog)
 
 
     # ---------- Books ----------
+    @app.get("/")
+    def home():
+        return {"message": "Library Management API", "docs": "/docs"}
+
+    
+    
     @app.get("/books")
     def list_books():
         return [book_to_dict(b) for b in catalog.list_books()]
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
 
     @app.post("/books", status_code=201)
     def add_book(body: BookIn):
