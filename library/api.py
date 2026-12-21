@@ -1,8 +1,9 @@
 import os
-
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from library.catalog import Catalog
@@ -153,6 +154,12 @@ def create_app(db_path=None):
     @app.get("/loans")
     def list_loans():
         return [loan_to_dict(l) for l in load_loans(catalog.conn)]
+
+    # ---------- Web UI ----------
+    # Must be added last so it does not hide the API routes above.
+    web_dir = Path(__file__).resolve().parent.parent / "web"
+    if web_dir.is_dir():
+        app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
 
     return app
 
