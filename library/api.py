@@ -1,0 +1,160 @@
+import os
+
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from library.catalog import Catalog
+from library.database import get_connection
+from library.loan import borrow_book, return_book, overdue_loans, load_loans
+from library.search import search_books, search_members
+
+
+
+class BookIn(BaseModel):
+    id: int
+    title: str
+    author: str
+
+
+class BookUpdate(BaseModel):
+    title: str | None = None
+    author: str | None = None
+
+
+class MemberIn(BaseModel):
+    name: str
+
+
+class LoanIn(BaseModel):
+    book_id: int
+    member_id: int
+
+
+def book_to_dict(book):
+    return {
+        "id": book.book_id,
+        "title": book.title,
+        "author": book.author,
+        "available": book.available,
+    }
+
+
+def member_to_dict(member):
+    return {"id": member.member_id, "name": member.name}
+
+
+def loan_to_dict(loan):
+    return {
+        "id": loan.loan_id,
+        "book_id": loan.book.book_id,
+        "member_id": loan.member.member_id,
+        "loan_date": loan.borrow_date.isoformat(),
+        "due_date": loan.due_date.isoformat(),
+        "return_date": loan.return_date.isoformat() if loan.return_date else None,
+    }
+
+
+def create_app(db_path=None):
+    app = FastAPI(title="Library Management API")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    path = db_path or os.environ.get("LIBRARY_DB", "library.db")
+    # FastAPI handles requests in different threads, so the check is turned off
+    conn = get_connection(path, check_same_thread=False)
+    catalog = Catalog(conn)
+
+
+    # ---------- Books ----------
+    @app.get("/books")
+    def list_books():
+        return [book_to_dict(b) for b in catalog.list_books()]
+
+    @app.post("/books", status_code=201)
+    def add_book(body: BookIn):
+        try:
+            book = catalog.add_book(body.id, body.title, body.author)
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error))
+        return book_to_dict(book)
+
+    @app.put("/books/{book_id}")
+    def edit_book(book_id: int, body: BookUpdate):
+        try:
+            book = catalog.edit_book(book_id, body.title, body.author)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Book not found")
+        return book_to_dict(book)
+
+    @app.delete("/books/{book_id}", status_code=204)
+    def delete_book(book_id: int):
+        try:
+            catalog.delete_book(book_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Book not found")
+
+    # ---------- Members ----------
+    @app.get("/members")
+    def list_members():
+        return [member_to_dict(m) for m in catalog.list_members()]
+
+    @app.post("/members", status_code=201)
+    def register_member(body: MemberIn):
+        if not body.name.strip():
+            raise HTTPException(status_code=400, detail="Name is required")
+        return member_to_dict(catalog.register_member(body.name.strip()))
+
+    # ---------- Search ----------
+    @app.get("/search/books")
+    def find_books(q: str = ""):
+        return [book_to_dict(b) for b in search_books(catalog.list_books(), q)]
+
+    @app.get("/search/members")
+    def find_members(q: str = ""):
+        return [member_to_dict(m) for m in search_members(catalog.list_members(), q)]
+
+    # ---------- Loans ----------
+    @app.post("/loans", status_code=201)
+    def borrow(body: LoanIn):
+        try:
+            book = catalog.get_book(body.book_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Book not found")
+        members = [m for m in catalog.list_members() if m.member_id == body.member_id]
+        if not members:
+            raise HTTPException(status_code=404, detail="Member not found")
+        try:
+            loan = borrow_book(book, members[0], catalog.conn)
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error))
+        return loan_to_dict(loan)
+
+    @app.post("/loans/{loan_id}/return")
+    def give_back(loan_id: int):
+        loans = [l for l in load_loans(catalog.conn) if l.loan_id == loan_id]
+        if not loans:
+            raise HTTPException(status_code=404, detail="Loan not found")
+        try:
+            loan = return_book(loans[0], catalog.conn)
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error))
+        return loan_to_dict(loan)
+
+    @app.get("/loans/overdue")
+    def overdue():
+        return [loan_to_dict(l) for l in overdue_loans(load_loans(catalog.conn))]
+
+    @app.get("/loans")
+    def list_loans():
+        return [loan_to_dict(l) for l in load_loans(catalog.conn)]
+
+    return app
+
+
+app = create_app()

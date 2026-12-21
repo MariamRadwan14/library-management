@@ -4,8 +4,8 @@ import os
 DB_PATH = os.environ.get("LIBRARY_DB", "library.db")
 
 
-def get_connection(db_path=None):
-    conn = sqlite3.connect(db_path or DB_PATH)
+def get_connection(db_path=None, check_same_thread=True):
+    conn = sqlite3.connect(db_path or DB_PATH, check_same_thread=check_same_thread)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
