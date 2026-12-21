@@ -73,11 +73,13 @@ def create_app(db_path=None):
         allow_headers=["*"],
     )
 
-    path = db_path or os.environ.get("LIBRARY_DB", "library.db")
+    on_vercel = bool(os.environ.get("VERCEL"))
+    default_db = "/tmp/library.db" if on_vercel else "library.db"
+    path = db_path or os.environ.get("LIBRARY_DB") or default_db
     # FastAPI handles requests in different threads, so the check is turned off
     conn = get_connection(path, check_same_thread=False)
     catalog = Catalog(conn)
-    if os.environ.get("SEED_DEMO_DATA") == "1" and not catalog.list_books():
+    if (os.environ.get("SEED_DEMO_DATA") == "1" or on_vercel) and not catalog.list_books():
         seed_demo_data(catalog)
 
 

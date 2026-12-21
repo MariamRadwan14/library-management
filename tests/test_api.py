@@ -117,3 +117,9 @@ def test_demo_data_is_loaded_when_enabled(monkeypatch):
     client = make_client()
     assert len(client.get("/books").json()) == 3
     assert len(client.get("/members").json()) == 2
+
+
+def test_demo_data_is_loaded_on_vercel(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    client = make_client()
+    assert len(client.get("/books").json()) == 3
