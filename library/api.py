@@ -76,6 +76,10 @@ def create_app(db_path=None):
     def list_books():
         return [book_to_dict(b) for b in catalog.list_books()]
 
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
     @app.post("/books", status_code=201)
     def add_book(body: BookIn):
         try:

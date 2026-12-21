@@ -100,3 +100,8 @@ def test_overdue_report():
     loan = client.post("/loans", json={"book_id": 1, "member_id": 1}).json()
     assert client.get("/loans/overdue").json() == []
     assert len(client.get("/loans").json()) == 1
+
+
+def test_health_check():
+    client = make_client()
+    assert client.get("/health").json() == {"status": "ok"}
