@@ -16,9 +16,9 @@
 ## 3. Functional requirements
 | ID | Requirement | Status |
 |----|-------------|--------|
-| FR-1 | The system shall add, edit, delete and list books. | Done (API), UI in review |
-| FR-2 | The system shall register and list members. | Done (API) |
-| FR-3 | The system shall search books by title or author and members by name. | Done (API) |
+| FR-1 | The system shall add, edit, delete and list books. | Done (API and web page) |
+| FR-2 | The system shall register, list and delete members. | Done (API) |
+| FR-3 | The system shall search books by title or author and members by name. | Done (API and web page) |
 | FR-4 | The system shall lend an available book to a member and set the due date to 14 days later. | Done |
 | FR-5 | The system shall refuse to lend a book that is already borrowed. | Done |
 | FR-6 | The system shall record a return and make the book available again. | Done |
@@ -28,7 +28,7 @@
 | FR-10 | The system shall refuse a second active reservation of the same book by the same member, and a reservation by the member who holds the book. | Done |
 | FR-11 | When a reserved book is returned, only the first member in the queue shall be able to borrow it. | Done |
 | FR-12 | The system shall let a member cancel an active reservation. | Done |
-| FR-13 | The system shall calculate fines for overdue loans. | Planned |
+| FR-13 | The system shall calculate fines for overdue loans. | Done (API) |overdue loans. | Planned |
 | FR-14 | The system shall require login and separate admin and member roles. | Planned |
 
 ## 4. Non-functional requirements
@@ -44,13 +44,14 @@
 | Borrow a book | Staff | Choose member and available book, press Borrow, system shows the due date. |
 | Return a book | Staff | Press Return on an active loan, book becomes available. |
 | Reserve a book | Staff | Choose member and borrowed book, press Reserve, system shows the place in the queue. |
-| Cancel a reservation | Staff | Press Cancel on an active reservation. |
+| Search | Staff | Type a title, author or member name, system shows the matches. |
 
 ## 6. Interfaces (REST API)
 | Method and path | Purpose |
 |-----------------|---------|
 | `GET/POST /books`, `PUT/DELETE /books/{id}` | Manage books |
-| `GET/POST /members` | Manage members |
+| `GET/POST /members`, `DELETE /members/{id}` | Manage members |
 | `GET /search/books?q=`, `GET /search/members?q=` | Search |
 | `POST /loans`, `POST /loans/{id}/return`, `GET /loans`, `GET /loans/overdue` | Loans |
 | `POST /reservations`, `GET /reservations`, `POST /reservations/{id}/cancel` | Reservations |
+| `GET /fines`, `GET /members/{id}/fines`, `POST /fines/{id}/pay` | Fines |
