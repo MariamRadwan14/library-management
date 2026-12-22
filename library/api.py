@@ -113,12 +113,6 @@ def create_app(db_path=None):
 
 
     # ---------- Books ----------
-    @app.get("/")
-    def home():
-        return {"message": "Library Management API", "docs": "/docs"}
-
-    
-    
     @app.get("/books")
     def list_books():
         return [book_to_dict(b) for b in catalog.list_books()]
@@ -213,6 +207,8 @@ def create_app(db_path=None):
     def list_loans():
         return [loan_to_dict(l) for l in load_loans(catalog.conn)]
 
+
+
     # ---------- Reservations ----------
     @app.post("/reservations", status_code=201)
     def reserve(body: ReservationIn):
@@ -235,6 +231,7 @@ def create_app(db_path=None):
             raise HTTPException(status_code=404, detail=error.args[0])
         except ValueError as error:
             raise HTTPException(status_code=409, detail=str(error))
+
 
     # ---------- Web UI ----------
     # Must be added last so it does not hide the API routes above.

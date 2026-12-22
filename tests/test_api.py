@@ -107,9 +107,11 @@ def test_health_check():
     assert client.get("/health").json() == {"status": "ok"}
 
 
-def test_home_page():
+def test_home_page_serves_the_web_ui():
     client = make_client()
-    assert client.get("/").json()["docs"] == "/docs"
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
 
 
 def test_demo_data_is_loaded_when_enabled(monkeypatch):
