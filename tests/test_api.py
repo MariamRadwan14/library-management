@@ -123,3 +123,21 @@ def test_demo_data_is_loaded_on_vercel(monkeypatch):
     monkeypatch.setenv("VERCEL", "1")
     client = make_client()
     assert len(client.get("/books").json()) == 3
+
+def test_delete_member():
+    client = make_client()
+    client.post("/members", json={"name": "Ali"})
+    assert client.delete("/members/1").status_code == 204
+    assert client.get("/members").json() == []
+
+
+def test_delete_missing_member_returns_404():
+    client = make_client()
+    assert client.delete("/members/99").status_code == 404
+
+
+def test_cannot_delete_member_with_loans():
+    client = make_client()
+    add_sample(client)
+    client.post("/loans", json={"book_id": 1, "member_id": 1})
+    assert client.delete("/members/1").status_code == 409
