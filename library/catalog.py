@@ -1,7 +1,7 @@
 from library.book import Book
 from library.member import Member
 from library.database import get_connection, init_db
-
+import sqlite3
 
 class Catalog:
     """Keeps the books and members of the library (stored in SQLite)."""
@@ -72,3 +72,16 @@ class Catalog:
     def list_members(self):
         rows = self.conn.execute("SELECT * FROM members ORDER BY id").fetchall()
         return [Member(row["id"], row["name"]) for row in rows]
+
+    def delete_member(self, member_id):
+        found = self.conn.execute(
+            "SELECT 1 FROM members WHERE id = ?", (member_id,)
+        ).fetchone()
+        if found is None:
+            raise KeyError("Member not found")
+        try:
+            self.conn.execute("DELETE FROM members WHERE id = ?", (member_id,))
+            self.conn.commit()
+        except sqlite3.IntegrityError:
+            self.conn.rollback()
+            raise ValueError("Member has loans or reservations and cannot be deleted")

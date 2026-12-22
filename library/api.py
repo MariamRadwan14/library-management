@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from library import catalog
 from library.catalog import Catalog
 from library.database import get_connection
 from library.loan import borrow_book, return_book, overdue_loans, load_loans
@@ -138,6 +139,14 @@ def create_app(db_path=None):
         if not body.name.strip():
             raise HTTPException(status_code=400, detail="Name is required")
         return member_to_dict(catalog.register_member(body.name.strip()))
+    @app.delete("/members/{member_id}", status_code=204)
+    def delete_member(member_id: int):
+        try:
+            catalog.delete_member(member_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Member not found")
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error))
 
     # ---------- Search ----------
     @app.get("/search/books")
