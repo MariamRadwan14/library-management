@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library Management - Search</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="search.css">
+</head>
+<body>
+  <header>
+    <h1>Library Management</h1>
+    <p>Search</p>
+    <nav><a href="index.html">Books</a> <a href="search.html">Search</a> <a href="loans.html">Loans</a></nav>
+  </header>
+
+  <main>
+    <p id="message" class="message error" hidden></p>
+
+    <section class="card">
+      <label for="search-input">Find a book or a member</label>
+      <input id="search-input" type="search" placeholder="Title, author or member name" autocomplete="off">
+    </section>
+
+    <section class="card">
+      <h2>Books</h2>
+      <ul id="book-results" class="results"></ul>
+      <p id="no-books" hidden>No books match.</p>
+    </section>
+
+    <section class="card">
+      <h2>Members</h2>
+      <ul id="member-results" class="results"></ul>
+      <p id="no-members" hidden>No members match.</p>
+    </section>
+  </main>
+
+  <script src="search.js"></script>
+</body>
+</html>
