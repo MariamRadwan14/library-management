@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library Management - Loans</title>
+  <link rel="stylesheet" href="loans.css">
+</head>
+<body>
+  <header>
+    <h1>Library Management</h1>
+    <nav><a href="index.html">Books</a> <a href="loans.html" class="current">Loans and reservations</a></nav>
+  </header>
+
+  <main>
+    <p id="message" class="message" hidden></p>
+
+    <section class="card">
+      <h2>Borrow a book</h2>
+      <form id="borrow-form">
+        <label>Member <select id="borrow-member" required></select></label>
+        <label>Available book <select id="borrow-book" required></select></label>
+        <button type="submit">Borrow</button>
+      </form>
+      <p class="hint">Books are loaned for 14 days.</p>
+    </section>
+
+    <section class="card">
+      <h2>Loans</h2>
+      <table>
+        <thead>
+          <tr><th>Book</th><th>Member</th><th>Borrowed</th><th>Due date</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody id="loans-body"></tbody>
+      </table>
+      <p id="loans-empty" hidden>No loans yet. Borrow a book above.</p>
+    </section>
+
+    <section class="card">
+      <h2>Reserve a borrowed book</h2>
+      <form id="reserve-form">
+        <label>Member <select id="reserve-member" required></select></label>
+        <label>Book <select id="reserve-book" required></select></label>
+        <button type="submit">Reserve</button>
+      </form>
+      <p class="hint">When the book is returned, the first member in the queue borrows it first.</p>
+    </section>
+
+    <section class="card">
+      <h2>Reservations</h2>
+      <table>
+        <thead>
+          <tr><th>Book</th><th>Member</th><th>Reserved on</th><th>Place in queue</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody id="reservations-body"></tbody>
+      </table>
+      <p id="reservations-empty" hidden>No reservations yet.</p>
+    </section>
+  </main>
+
+  <script src="loans.js"></script>
+</body>
+</html>
