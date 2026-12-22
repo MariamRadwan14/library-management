@@ -1,13 +1,15 @@
 import os
-
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from library.catalog import Catalog
 from library.database import get_connection
 from library.loan import borrow_book, return_book, overdue_loans, load_loans
+from library.reservation import reserve_book, cancel_reservation, list_reservations
 from library.search import search_books, search_members
 
 
@@ -28,6 +30,11 @@ class MemberIn(BaseModel):
 
 
 class LoanIn(BaseModel):
+    book_id: int
+    member_id: int
+
+
+class ReservationIn(BaseModel):
     book_id: int
     member_id: int
 
@@ -175,6 +182,35 @@ def create_app(db_path=None):
     @app.get("/loans")
     def list_loans():
         return [loan_to_dict(l) for l in load_loans(catalog.conn)]
+
+    # ---------- Reservations ----------
+    @app.post("/reservations", status_code=201)
+    def reserve(body: ReservationIn):
+        try:
+            return reserve_book(catalog.conn, body.book_id, body.member_id)
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail=error.args[0])
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error))
+
+    @app.get("/reservations")
+    def reservations(book_id: int | None = None, active_only: bool = False):
+        return list_reservations(catalog.conn, book_id, active_only)
+
+    @app.post("/reservations/{reservation_id}/cancel")
+    def cancel(reservation_id: int):
+        try:
+            return cancel_reservation(catalog.conn, reservation_id)
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail=error.args[0])
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error))
+
+    # ---------- Web UI ----------
+    # Must be added last so it does not hide the API routes above.
+    web_dir = Path(__file__).resolve().parent.parent / "web"
+    if web_dir.is_dir():
+        app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
 
     return app
 
