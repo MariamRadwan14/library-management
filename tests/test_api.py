@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from fastapi.testclient import TestClient
 
 from library.api import create_app
-
+from library.fines import FINE_PER_DAY
 
 def make_client():
     return TestClient(create_app(":memory:"))
@@ -141,3 +141,31 @@ def test_cannot_delete_member_with_loans():
     add_sample(client)
     client.post("/loans", json={"book_id": 1, "member_id": 1})
     assert client.delete("/members/1").status_code == 409
+
+def test_fines_not_found_cases():
+    client = make_client()
+    assert client.get("/fines").json() == []
+    assert client.get("/members/99/fines").status_code == 404
+    assert client.post("/fines/99/pay").status_code == 404
+
+
+def test_fine_flow_through_api():
+    client = make_client()
+    add_sample(client)
+    loan = client.post("/loans", json={"book_id": 1, "member_id": 1}).json()
+
+    past = (date.today() - timedelta(days=4)).isoformat()
+    conn = client.app.state.conn
+    conn.execute("UPDATE loans SET due_date = ? WHERE id = ?", (past, loan["id"]))
+    conn.commit()
+
+    fines = client.get("/fines").json()
+    assert len(fines) == 1
+    assert fines[0]["amount"] == 4 * FINE_PER_DAY
+    assert client.get("/members/1/fines").json()[0]["paid"] is False
+
+    fine_id = fines[0]["id"]
+    paid = client.post(f"/fines/{fine_id}/pay")
+    assert paid.status_code == 200
+    assert paid.json()["paid"] is True
+    assert client.post(f"/fines/{fine_id}/pay").status_code == 409
