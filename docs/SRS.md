@@ -28,7 +28,7 @@
 | FR-10 | The system shall refuse a second active reservation of the same book by the same member, and a reservation by the member who holds the book. | Done |
 | FR-11 | When a reserved book is returned, only the first member in the queue shall be able to borrow it. | Done |
 | FR-12 | The system shall let a member cancel an active reservation. | Done |
-| FR-13 | The system shall calculate fines for overdue loans. | Done (API) |overdue loans. | Planned |
+| FR-13 | The system shall calculate fines for overdue loans. | Done (API) |
 | FR-14 | The system shall require login and separate admin and member roles. | Planned |
 
 ## 4. Non-functional requirements
@@ -43,7 +43,7 @@
 |----------|-------|-----------|
 | Borrow a book | Staff | Choose member and available book, press Borrow, system shows the due date. |
 | Return a book | Staff | Press Return on an active loan, book becomes available. |
-| Reserve a book | Staff | Choose member and borrowed book, press Reserve, system shows the place in the queue. |
+| Cancel a reservation | Staff | Press Cancel on an active reservation. |
 | Search | Staff | Type a title, author or member name, system shows the matches. |
 
 ## 6. Interfaces (REST API)
