@@ -33,6 +33,14 @@ def init_db(conn):
             due_date    TEXT NOT NULL,
             return_date TEXT
         );
+
+        CREATE TABLE IF NOT EXISTS reservations (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            book_id       INTEGER NOT NULL REFERENCES books(id),
+            member_id     INTEGER NOT NULL REFERENCES members(id),
+            reserved_date TEXT NOT NULL,
+            status        TEXT NOT NULL DEFAULT 'active'
+        );
     """)
     conn.commit()
     

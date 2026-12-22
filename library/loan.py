@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 from library.book import Book
 from library.member import Member
+from library.reservation import first_in_queue, mark_fulfilled
 
 
 class Loan:
@@ -35,6 +36,10 @@ def borrow_book(book, member, conn=None):
     if not book.available:
         raise ValueError("Book is not available")
 
+    waiting = first_in_queue(conn, book.book_id) if conn is not None else None
+    if waiting is not None and waiting["member_id"] != member.member_id:
+        raise ValueError("Book is reserved for another member")
+
     book.available = False
     loan = Loan(book, member)
 
@@ -50,6 +55,8 @@ def borrow_book(book, member, conn=None):
             ),
         )
         conn.execute("UPDATE books SET available = 0 WHERE id = ?", (book.book_id,))
+        if waiting is not None:
+            mark_fulfilled(conn, waiting["id"])
         conn.commit()
         loan.loan_id = cursor.lastrowid
     return loan
