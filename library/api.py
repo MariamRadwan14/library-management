@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-
+from library.fines import list_fines, pay_fine
 from library import catalog
 from library.catalog import Catalog
 from library.database import get_connection
@@ -86,9 +86,30 @@ def create_app(db_path=None):
     path = db_path or os.environ.get("LIBRARY_DB") or default_db
     # FastAPI handles requests in different threads, so the check is turned off
     conn = get_connection(path, check_same_thread=False)
+    app.state.conn = conn
     catalog = Catalog(conn)
     if (os.environ.get("SEED_DEMO_DATA") == "1" or on_vercel) and not catalog.list_books():
         seed_demo_data(catalog)
+
+    # ---------- Fines ----------
+    @app.get("/fines")
+    def get_fines():
+        return list_fines(catalog.conn)
+
+    @app.get("/members/{member_id}/fines")
+    def get_member_fines(member_id: int):
+        if not any(m.member_id == member_id for m in catalog.list_members()):
+            raise HTTPException(status_code=404, detail="Member not found")
+        return list_fines(catalog.conn, member_id)
+
+    @app.post("/fines/{fine_id}/pay")
+    def pay(fine_id: int):
+        try:
+            return pay_fine(catalog.conn, fine_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Fine not found")
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error))
 
 
     # ---------- Books ----------
