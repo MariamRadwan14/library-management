@@ -66,3 +66,4 @@ td.actions { display: flex; gap: 6px; }
 @media (max-width: 600px) {
   th, td { font-size: 13px; padding: 6px; }
 }
+header nav a { color: #f4c35a; margin-right: 16px; font-weight: bold; }
